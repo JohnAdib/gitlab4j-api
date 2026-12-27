@@ -308,6 +308,46 @@ public class CommitsApi extends AbstractApi {
     }
 
     /**
+     * Get commits for a path, optionally following file renames (GitLab 18.10+).
+     *
+     * @param projectIdOrPath the project ID, path or Project instance
+     * @param ref the branch or tag, or null for the default branch
+     * @param since include commits on or after this date
+     * @param until include commits on or before this date
+     * @param path the file path to filter by
+     * @param all retrieve all commits in the repository
+     * @param withStats include statistics for each commit
+     * @param firstParent follow only the first parent of merge commits
+     * @param follow whether to follow file renames, or null to use the server default
+     * @return the matching commits
+     * @throws GitLabApiException if the request fails
+     */
+    public List<Commit> getCommits(
+            Object projectIdOrPath,
+            String ref,
+            Date since,
+            Date until,
+            String path,
+            Boolean all,
+            Boolean withStats,
+            Boolean firstParent,
+            Boolean follow)
+            throws GitLabApiException {
+        return getCommits(
+                        projectIdOrPath,
+                        ref,
+                        since,
+                        until,
+                        path,
+                        all,
+                        withStats,
+                        firstParent,
+                        follow,
+                        getDefaultPerPage())
+                .all();
+    }
+
+    /**
      * Get a Pager of the specified repository commits in a project
      *
      * <pre><code>GitLab Endpoint: GET /projects/:id/repository/commits</code></pre>
@@ -335,6 +375,37 @@ public class CommitsApi extends AbstractApi {
             Boolean firstParent,
             int itemsPerPage)
             throws GitLabApiException {
+        return getCommits(projectIdOrPath, ref, since, until, path, all, withStats, firstParent, null, itemsPerPage);
+    }
+
+    /**
+     * Get a pager for a path, optionally following file renames (GitLab 18.10+).
+     *
+     * @param projectIdOrPath the project ID, path or Project instance
+     * @param ref the branch or tag, or null for the default branch
+     * @param since include commits on or after this date
+     * @param until include commits on or before this date
+     * @param path the file path to filter by
+     * @param all retrieve all commits in the repository
+     * @param withStats include statistics for each commit
+     * @param firstParent follow only the first parent of merge commits
+     * @param follow whether to follow file renames, or null to use the server default
+     * @param itemsPerPage the number of commits per page
+     * @return a pager for the matching commits
+     * @throws GitLabApiException if the request fails
+     */
+    public Pager<Commit> getCommits(
+            Object projectIdOrPath,
+            String ref,
+            Date since,
+            Date until,
+            String path,
+            Boolean all,
+            Boolean withStats,
+            Boolean firstParent,
+            Boolean follow,
+            int itemsPerPage)
+            throws GitLabApiException {
         Form formData = new GitLabApiForm()
                 .withParam("ref_name", ref)
                 .withParam("since", ISO8601.toString(since, false))
@@ -342,7 +413,8 @@ public class CommitsApi extends AbstractApi {
                 .withParam("path", (path == null ? null : urlEncode(path)))
                 .withParam("all", all)
                 .withParam("with_stats", withStats)
-                .withParam("first_parent", firstParent);
+                .withParam("first_parent", firstParent)
+                .withParam("follow", follow);
         return (new Pager<Commit>(
                 this,
                 Commit.class,
